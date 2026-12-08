@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>My Quest</title>
+  <style>
+    :root { --bg: #050811; --card: #0f172a; --accent: #3b82f6; --text: #f8fafc; --muted: #94a3b8; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .badge { background: #1e293b; color: #38bdf8; padding: 6px 12px; border-radius: 20px; font-size: 13px; }
+    .card { background: var(--card); border: 1px solid #1e293b; border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .card h3 { margin: 0 0 8px; font-size: 16px; }
+    .card p { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+    .btn { width: 100%; background: var(--accent); color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 600; margin-top: 6px; cursor: pointer; }
+    .btn.secondary { background: #1e293b; }
+    .log { background: #020617; border: 1px solid #1e293b; border-radius: 10px; padding: 10px; font-size: 12px; color: #a7f3d0; min-height: 70px; white-space: pre-wrap; direction: ltr; text-align: left; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <h2 style="margin:0;">تطبيق المهام الخاص بي</h2>
+      <small id="statusLine" style="color:var(--muted);">جاري التحميل...</small>
+    </div>
+    <div class="badge" id="verBadge">v1.0.0</div>
+  </div>
+
+  <div class="card">
+    <h3>بوابة العروض (Offerwall)</h3>
+    <p>افتح روابط شبكات العروض الخاصة بك (مثل CPALead أو AdGate) داخل التطبيق.</p>
+    <button class="btn" onclick="openOfferwall()">فتح نافذة العروض</button>
+    <button class="btn secondary" onclick="openStealth()">فتح المتصفح المدمج الآمن</button>
+  </div>
+
+  <div class="card">
+    <h3>الاتصال بالخادم والجلسة</h3>
+    <p>اختبار طلبات HTTP الأصلية الموقّعة وحفظ جلسة المستخدم محلياً.</p>
+    <button class="btn" onclick="testNativeHttp()">اختبار طلب API موقّع</button>
+    <button class="btn secondary" onclick="saveDemoSession()">حفظ جلسة تجريبية</button>
+    <button class="btn secondary" onclick="openTg()">فتح قناة تيليجرام</button>
+  </div>
+
+  <div class="card">
+    <h3>سجل العمليات</h3>
+    <div class="log" id="logBox">Ready...</div>
+  </div>
+
+  <script>
+    const bridge = window.AppBridge;
+    const log = (msg) => {
+      document.getElementById('logBox').textContent = msg + "\n" + document.getElementById('logBox').textContent;
+    };
+
+    window.__onNativeHttpResponseB64 = function(reqId, status, b64) {
+      const text = decodeURIComponent(escape(window.atob(b64)));
+      log(`[HTTP ${reqId}] Status: ${status}\n${text.slice(0, 200)}`);
+    };
+
+    window.__onNativeHttpError = function(reqId, err) {
+      log(`[HTTP ${reqId}] Error: ${err}`);
+    };
+
+    window.handleTelegramAuthDeepLink = function(uri) {
+      log("DeepLink Received: " + uri);
+    };
+
+    window.__handleNativeBack = function() {
+      // أرجع true إذا أردت منع إغلاق التطبيق والتعامل مع زر الرجوع داخل الواجهة
+      return false;
+    };
+
+    function openOfferwall() {
+      // استبدل الرابط برابط لوحة العروض الخاصة بك
+      bridge.openInAppOfferwall("https://example.com");
+    }
+
+    function openStealth() {
+      bridge.openStealthBrowser("https://example.com");
+    }
+
+    function testNativeHttp() {
+      bridge.executeHttpEx("req_1", "GET", "https://httpbin.org/get", "{}", "");
+      log("Sending signed native HTTP request...");
+    }
+
+    function saveDemoSession() {
+      bridge.saveUserSession(JSON.stringify({ user: "admin", points: 150 }));
+      bridge.showToast("تم حفظ الجلسة!");
+      log("Saved Session: " + bridge.getUserSession());
+    }
+
+    function openTg() {
+      bridge.openTelegram("telegram");
+    }
+
+    if (bridge) {
+      document.getElementById('verBadge').textContent = "v" + bridge.getNativeVersion();
+      const tampered = bridge.isSecurityTampered();
+      document.getElementById('statusLine').textContent = tampered ? "تحذير: بيئة معدلة" : "الحالة الأمنية: سليم";
+      log("Bundle Hash: " + bridge.getBundleHash().slice(0, 16) + "...");
+    }
+  </script>
+</body>
+</html>
